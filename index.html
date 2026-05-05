@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>术后康复 · 每日提醒</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro SC", "Helvetica Neue", sans-serif;
+            background: #0a0a0a;
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 16px;
+            padding-bottom: 80px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px 0 12px;
+        }
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #fff;
+            letter-spacing: 0.5px;
+        }
+        .header .subtitle {
+            font-size: 13px;
+            color: #666;
+            margin-top: 4px;
+        }
+        .date-display {
+            font-size: 14px;
+            color: #888;
+            text-align: center;
+            margin: 8px 0 16px;
+        }
+
+        .current-period {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border: 1px solid #2a2a4a;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        .current-period::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 4px;
+            height: 100%;
+            background: #4a9eff;
+        }
+        .period-label {
+            font-size: 12px;
+            color: #4a9eff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+        .period-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+        .period-time {
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 16px;
+        }
+
+        .task-list {
+            list-style: none;
+        }
+        .task-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 10px 0;
+            border-bottom: 1px solid #1a1a2e;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .task-item:last-child { border-bottom: none; }
+        .task-item.done { opacity: 0.4; }
+        .task-item.done .task-name { text-decoration: line-through; }
+
+        .task-check {
+            width: 22px;
+            height: 22px;
+            border: 2px solid #333;
+            border-radius: 6px;
+            margin-right: 12px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            margin-top: 1px;
+        }
+        .task-item.done .task-check {
+            background: #4a9eff;
+            border-color: #4a9eff;
+        }
+        .task-item.done .task-check::after {
+            content: '✓';
+            color: #fff;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .task-name {
+            font-size: 15px;
+            line-height: 1.4;
+            color: #e0e0e0;
+        }
+        .task-detail {
+            font-size: 12px;
+            color: #666;
+            margin-top: 2px;
+        }
+
+        .timeline {
+            margin-top: 8px;
+        }
+        .timeline-title {
+            font-size: 13px;
+            color: #555;
+            margin-bottom: 12px;
+            padding-left: 4px;
+        }
+        .timeline-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin-bottom: 6px;
+            background: #111;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .timeline-item.active {
+            background: #1a1a2e;
+            border: 1px solid #2a2a4a;
+        }
+        .timeline-item.completed {
+            opacity: 0.5;
+        }
+        .timeline-item.completed .tl-time { color: #4a9eff; }
+
+        .tl-time {
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+            width: 56px;
+            flex-shrink: 0;
+        }
+        .tl-label {
+            font-size: 14px;
+            color: #aaa;
+        }
+        .tl-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #333;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+        .timeline-item.active .tl-dot {
+            background: #4a9eff;
+            box-shadow: 0 0 8px #4a9eff;
+        }
+        .timeline-item.completed .tl-dot {
+            background: #4a9eff;
+        }
+        .tl-count {
+            margin-left: auto;
+            font-size: 11px;
+            color: #555;
+        }
+
+        .progress-bar {
+            margin: 16px 0 8px;
+            background: #1a1a1a;
+            border-radius: 8px;
+            height: 6px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #4a9eff;
+            border-radius: 8px;
+            transition: width 0.3s ease;
+        }
+        .progress-text {
+            text-align: right;
+            font-size: 12px;
+            color: #555;
+            margin-bottom: 16px;
+        }
+
+        .reset-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #222;
+            border: 1px solid #333;
+            color: #666;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .reset-btn:hover { background: #333; color: #aaa; }
+
+        .notification-prompt {
+            background: #1a1a2e;
+            border: 1px solid #2a2a4a;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .notification-prompt p {
+            font-size: 13px;
+            color: #aaa;
+        }
+        .notif-btn {
+            background: #4a9eff;
+            color: #fff;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            white-space: nowrap;
+            margin-left: 12px;
+        }
+        .notif-btn:hover { background: #3a8eef; }
+
+        @media (max-width: 400px) {
+            body { padding: 12px; }
+            .period-title { font-size: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>术后康复 · 每日提醒</h1>
+    <div class="subtitle">术后第 1-2 周</div>
+</div>
+
+<div class="date-display" id="dateDisplay"></div>
+
+<div id="notifPrompt" class="notification-prompt" style="display:none;">
+    <p>🔔 开启通知提醒，到时间自动提醒</p>
+    <button class="notif-btn" onclick="enableNotifications()">开启</button>
+</div>
+
+<div class="current-period" id="currentPeriod">
+    <div class="period-label">当前时段</div>
+    <div class="period-title" id="periodTitle">--</div>
+    <div class="period-time" id="periodTime">--</div>
+    <ul class="task-list" id="taskList"></ul>
+</div>
+
+<div class="progress-bar">
+    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+</div>
+<div class="progress-text" id="progressText">0 / 0 已完成</div>
+
+<div class="timeline">
+    <div class="timeline-title">今日时间轴</div>
+    <div id="timelineList"></div>
+</div>
+
+<button class="reset-btn" onclick="resetDay()">重置今日</button>
+
+<script>
+// 完整时间表
+const SCHEDULE = [
+    {
+        id: 'morning',
+        time: '07:00',
+        label: '🌅 早晨唤醒',
+        period: '7:00-8:00',
+        tasks: [
+            { name: '踝泵', detail: '脚背勾 → 脚尖绷，缓慢，10 次' },
+            { name: '趾泵', detail: '脚趾屈曲 → 伸直张开，10 次' },
+            { name: '骨盆前后倾', detail: '腰部微微拱起 → 贴床，8 次' },
+            { name: '股四头肌等长收缩', detail: '大腿绷紧，膝盖下压 5 秒，3×10' },
+            { name: '直腿抬高', detail: '膝伸直抬 15cm，保持 3-5 秒，3×5' }
+        ]
+    },
+    {
+        id: 'mid_morning',
+        time: '09:30',
+        label: '🌞 上午黄金期',
+        period: '9:30-10:30',
+        tasks: [
+            { name: '踝泵', detail: '缓慢 10 次' },
+            { name: '股四头肌等长收缩', detail: '大腿绷紧 5 秒，3×15' },
+            { name: '直腿抬高', detail: '抬 15cm 保持 5 秒，3×10' },
+            { name: '腘绳肌等长收缩', detail: '膝后方下压 5 秒，3×10' },
+            { name: '健侧直腿抬高', detail: '健侧抬起 15cm，3×15' },
+            { name: '仰卧上半身扭转', detail: '腰部放松，每侧 5 次' }
+        ]
+    },
+    {
+        id: 'flex_1',
+        time: '10:30',
+        label: '💧 灵活加做',
+        period: '10:30',
+        tasks: [
+            { name: '踝泵', detail: '久坐后加做 10 次' }
+        ]
+    },
+    {
+        id: 'lunch',
+        time: '12:00',
+        label: '🍽️ 午饭后',
+        period: '12:00',
+        tasks: [
+            { name: '踝泵', detail: '饭后加做 10 次' },
+            { name: '侧卧夹枕', detail: '侧卧双膝夹枕，腰部放松 5 分钟' }
+        ]
+    },
+    {
+        id: 'afternoon',
+        time: '15:00',
+        label: '🌤️ 午后舒缓',
+        period: '15:00-15:40',
+        tasks: [
+            { name: '踝泵', detail: '缓慢 10 次' },
+            { name: '趾泵', detail: '脚趾屈曲 → 伸直，10 次' },
+            { name: '猫牛式（改良）', detail: '脊柱拱起 → 下沉，8-10 次' },
+            { name: '仰卧抱膝（健侧）', detail: '抱健膝拉向胸，每侧保持 20 秒×2' },
+            { name: '健侧膝关节屈伸', detail: '健侧屈曲 → 伸直，2×15' }
+        ]
+    },
+    {
+        id: 'flex_2',
+        time: '16:00',
+        label: '💧 灵活加做',
+        period: '16:00',
+        tasks: [
+            { name: '踝泵', detail: '下午茶时间加做 10 次' }
+        ]
+    },
+    {
+        id: 'evening',
+        time: '17:30',
+        label: '🌇 傍晚巩固',
+        period: '17:30-18:15',
+        tasks: [
+            { name: '踝泵', detail: '缓慢 10 次' },
+            { name: '臀桥（改良）', detail: '健侧发力抬臀 3 秒，3×8' },
+            { name: '侧抬腿（健侧）', detail: '侧卧健侧在上抬腿，2×10' },
+            { name: '上肢训练', detail: '水瓶推举 + 弹力带划船，各 2×10' },
+            { name: '仰卧收腹', detail: '腹部收紧头肩微抬，2×8' }
+        ]
+    },
+    {
+        id: 'flex_3',
+        time: '19:00',
+        label: '💧 灵活加做',
+        period: '19:00',
+        tasks: [
+            { name: '踝泵', detail: '晚饭后加做 10 次' }
+        ]
+    },
+    {
+        id: 'night',
+        time: '20:00',
+        label: '🌙 晚间放松',
+        period: '20:00-20:20',
+        tasks: [
+            { name: '踝泵', detail: '缓慢 10 次' },
+            { name: '趾泵', detail: '脚趾屈伸，10 次' },
+            { name: '仰卧腰部伸展', detail: '健膝倒向一侧，每侧 5 次' },
+            { name: '直腿抬高', detail: '抬 15cm 保持 3 秒，3×5' }
+        ]
+    },
+    {
+        id: 'bedtime',
+        time: '21:30',
+        label: '🛌 睡前放松',
+        period: '21:30-22:00',
+        tasks: [
+            { name: '踝泵', detail: '更缓慢 10 次' },
+            { name: '侧卧夹枕', detail: '侧卧双膝夹枕，保持 5 分钟' },
+            { name: '膝下垫枕 + 腹式呼吸', detail: '膝下垫薄枕，深呼吸 5-10 分钟' }
+        ]
+    }
+];
+
+const STORAGE_KEY = 'rehab_progress';
+
+function getTodayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+}
+
+function loadProgress() {
+    try {
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        return data[getTodayKey()] || {};
+    } catch { return {}; }
+}
+
+function saveProgress(progress) {
+    try {
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        data[getTodayKey()] = progress;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch {}
+}
+
+function toggleTask(periodId, taskIdx) {
+    const progress = loadProgress();
+    const key = `${periodId}_${taskIdx}`;
+    progress[key] = !progress[key];
+    saveProgress(progress);
+    render();
+}
+
+function resetDay() {
+    if (confirm('确认重置今日所有进度？')) {
+        try {
+            const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+            delete data[getTodayKey()];
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch {}
+        render();
+    }
+}
+
+function render() {
+    const progress = loadProgress();
+    const now = new Date();
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+    // Date display
+    const days = ['周日','周一','周二','周三','周四','周五','周六'];
+    document.getElementById('dateDisplay').textContent =
+        `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 ${days[now.getDay()]}`;
+
+    // Find current period
+    let currentIdx = 0;
+    for (let i = SCHEDULE.length - 1; i >= 0; i--) {
+        const [h, m] = SCHEDULE[i].time.split(':').map(Number);
+        if (currentMinutes >= h * 60 + m) {
+            currentIdx = i;
+            break;
+        }
+    }
+
+    const current = SCHEDULE[currentIdx];
+
+    // Current period display
+    document.getElementById('periodTitle').textContent = current.label;
+    document.getElementById('periodTime').textContent = current.period;
+
+    const taskList = document.getElementById('taskList');
+    taskList.innerHTML = '';
+    current.tasks.forEach((task, idx) => {
+        const key = `${current.id}_${idx}`;
+        const done = !!progress[key];
+        const li = document.createElement('li');
+        li.className = `task-item${done ? ' done' : ''}`;
+        li.onclick = () => toggleTask(current.id, idx);
+        li.innerHTML = `
+            <div class="task-check"></div>
+            <div>
+                <div class="task-name">${task.name}</div>
+                <div class="task-detail">${task.detail}</div>
+            </div>
+        `;
+        taskList.appendChild(li);
+    });
+
+    // Progress
+    let totalTasks = 0, doneTasks = 0;
+    SCHEDULE.forEach(p => {
+        p.tasks.forEach((_, idx) => {
+            totalTasks++;
+            if (progress[`${p.id}_${idx}`]) doneTasks++;
+        });
+    });
+    const pct = totalTasks > 0 ? Math.round(doneTasks / totalTasks * 100) : 0;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressText').textContent = `${doneTasks} / ${totalTasks} 已完成 · ${pct}%`;
+
+    // Timeline
+    const timelineList = document.getElementById('timelineList');
+    timelineList.innerHTML = '';
+    SCHEDULE.forEach((p, idx) => {
+        let pDone = true;
+        let pTotal = p.tasks.length;
+        let pCount = 0;
+        p.tasks.forEach((_, tIdx) => {
+            if (progress[`${p.id}_${tIdx}`]) pCount++;
+            else pDone = false;
+        });
+
+        const div = document.createElement('div');
+        let cls = 'timeline-item';
+        if (idx === currentIdx) cls += ' active';
+        if (pDone && pTotal > 0) cls += ' completed';
+        div.className = cls;
+        div.onclick = () => {
+            // Scroll to top and show this period
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+        div.innerHTML = `
+            <div class="tl-dot"></div>
+            <div class="tl-time">${p.time}</div>
+            <div class="tl-label">${p.label}</div>
+            <div class="tl-count">${pCount}/${pTotal}</div>
+        `;
+        timelineList.appendChild(div);
+    });
+
+    // Notification prompt
+    if (!('Notification' in window) || Notification.permission === 'denied') {
+        document.getElementById('notifPrompt').style.display = 'none';
+    } else if (Notification.permission === 'default') {
+        document.getElementById('notifPrompt').style.display = 'flex';
+    } else {
+        document.getElementById('notifPrompt').style.display = 'none';
+    }
+}
+
+function enableNotifications() {
+    if ('Notification' in window) {
+        Notification.requestPermission().then(perm => {
+            document.getElementById('notifPrompt').style.display = 'none';
+            if (perm === 'granted') {
+                scheduleNotifications();
+            }
+        });
+    }
+}
+
+function scheduleNotifications() {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+    SCHEDULE.forEach(p => {
+        const [h, m] = p.time.split(':').map(Number);
+        const triggerTime = new Date();
+        triggerTime.setHours(h, m, 0, 0);
+        if (triggerTime < new Date()) return;
+
+        const delay = triggerTime.getTime() - new Date().getTime();
+        setTimeout(() => {
+            new Notification('康复提醒', {
+                body: `${p.label} — ${p.tasks.length} 个动作等待完成`,
+                tag: p.id,
+                requireInteraction: false
+            });
+        }, delay);
+    });
+}
+
+// Render on load
+render();
+
+// Update every minute
+setInterval(render, 60000);
+
+// Schedule notifications if permitted
+if ('Notification' in window && Notification.permission === 'granted') {
+    scheduleNotifications();
+}
+</script>
+
+</body>
+</html>
